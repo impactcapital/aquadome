@@ -29,8 +29,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
-      - run: pytest tests/unit/ -v --tb=short --no-header
+      - run: pip install -e ".[dev,dashboard]"
+      - run: pytest tests/unit/ tests/dashboard/ -v --tb=short --no-header
+
+  dashboard-quality:
+    name: Dashboard lint, format & types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dashboard.txt ruff mypy
+      - run: pip install --no-deps -e .
+      - run: ruff check src/aquadome/dashboard tests/dashboard
+      - run: ruff format --check src/aquadome/dashboard tests/dashboard
+      - run: mypy src/aquadome/dashboard --ignore-missing-imports
 
   license-check:
     name: License Policy Enforcement

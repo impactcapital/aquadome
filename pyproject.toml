@@ -59,6 +59,26 @@ dev = [
     "mypy>=1.10",
     "pip-licenses>=4.5",   # license auditing
 ]
+dashboard = [
+    # Lean runtime for the operations dashboard (no torch / paddle / geo stack).
+    # opencv-python-headless is Apache-2.0 (its wheels bundle a dynamically linked LGPL FFmpeg).
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.29",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.2",
+    "python-jose[cryptography]>=3.3",
+    "python-multipart>=0.0.9",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "scipy>=1.11",
+    "anthropic>=0.40",
+    "click>=8.1",
+]
+train = [
+    # Fine-tuning RF-DETR (Apache-2.0 sizes only: nano/small/medium/large). Run on a GPU machine.
+    "rfdetr[train,loggers]>=1.13",
+]
 reid = [
     # FastReID (Apache-2.0) — install from source; see scripts/install_fastreid.sh
     "fastreid @ git+https://github.com/JDAI-CV/fast-reid.git",
@@ -78,6 +98,7 @@ spatial = [
 ]
 
 [project.scripts]
+aquadome-dashboard = "aquadome.dashboard.cli:main"
 aquadome-ingest = "aquadome.scripts.ingest_flight:main"
 aquadome-seed-gis = "aquadome.scripts.seed_gis_layers:main"
 
@@ -95,6 +116,10 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI idiom: dependency/param markers are evaluated once at import time by design.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]
 
 [tool.mypy]
 python_version = "3.11"

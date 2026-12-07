@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from ...dashboard.core.orm import User
+from ...dashboard.core.security import Perm, enforce_tenant, require
+
 router = APIRouter()
+Uploader = Depends(require(Perm.UPLOAD))
 
 
 class FlightIngestResponse(BaseModel):
@@ -23,14 +28,17 @@ async def ingest_flight(
     capture_device_id: str = Form(...),
     hardware_tier: str = Form(default="commercial"),
     tenant_id: str = Form(...),
+    user: User = Uploader,
 ) -> FlightIngestResponse:
     """
     Accepts a drone telemetry file (DJI SRT, Skydio JSON, MAVLink .tlog),
     normalizes to MISB ST 0601 schema, computes chain-of-custody hash,
     and queues the flight for the detection/tracking/re-ID pipeline.
     """
+    enforce_tenant(user, tenant_id)
     import tempfile
     from pathlib import Path
+
     from ...ingestion.normalizer import TelemetryNormalizer
 
     # Validate hardware tier for NDAA/ASDA compliance

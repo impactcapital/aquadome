@@ -21,5 +21,32 @@ services:
     ports:
       - "8000:8000"
 
+  # Operations dashboard: upload, detect, track, review, train, report. Needs no database service
+  # (SQLite in the /data volume); point AQUADOME_DASHBOARD_DATABASE_URL at Postgres for multi-user use.
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dashboard
+    environment:
+      AQUADOME_ENVIRONMENT: production
+      AQUADOME_API_SECRET_KEY: ${AQUADOME_API_SECRET_KEY:?set a random 32+ character secret}
+      AQUADOME_BOOTSTRAP_ADMIN_PASSWORD: ${AQUADOME_BOOTSTRAP_ADMIN_PASSWORD:?set the first admin password (12+ chars)}
+      AQUADOME_COOKIE_SECURE: ${AQUADOME_COOKIE_SECURE:-true}   # set false only for plain-http testing
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}                  # optional: AI report summaries
+    volumes:
+      - dashdata:/data
+    ports:
+      - "8080:8000"
+
+  # Optional live-video relay for drones: RTMP in (port 1935), RTSP out for the dashboard.
+  # Start with: docker compose --profile live up
+  mediamtx:
+    image: bluenviron/mediamtx:1   # MIT
+    profiles: ["live"]
+    ports:
+      - "1935:1935"   # RTMP ingest from the drone / RC app
+      - "8554:8554"   # RTSP (used by the dashboard feed: rtsp://mediamtx:8554/live/<name>)
+
 volumes:
+  dashdata:
   pgdata:

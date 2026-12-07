@@ -1,0 +1,23 @@
+# AquaDome operations dashboard (API + web UI). No GPU stack: detection uses the models you enable,
+# training is run on a separate GPU machine (see DASHBOARD.md).
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 aquadome
+
+WORKDIR /app
+COPY requirements-dashboard.txt pyproject.toml README.md ./
+RUN pip install --no-cache-dir -r requirements-dashboard.txt
+COPY src/ src/
+RUN pip install --no-cache-dir --no-deps .
+
+ENV AQUADOME_ENVIRONMENT=production \
+    AQUADOME_DATA_DIR=/data
+VOLUME /data
+RUN mkdir -p /data && chown aquadome:aquadome /data
+USER aquadome
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/')" || exit 1
+# The legacy pipeline app and the dashboard share one process: /health, /flights, ... and /api + UI.
+CMD ["uvicorn", "aquadome.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

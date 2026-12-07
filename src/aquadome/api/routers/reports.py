@@ -1,9 +1,14 @@
 """Report generation endpoints — one canonical dataset, three client views."""
 
 from __future__ import annotations
-from fastapi import APIRouter, Query
+
+from fastapi import APIRouter, Depends, Query
+
+from ...dashboard.core.orm import User
+from ...dashboard.core.security import Perm, enforce_tenant, require
 
 router = APIRouter()
+Reader = Depends(require(Perm.REPORTS))
 
 _VALID_REPORT_TYPES = {"marine_patrol", "fwc", "derm"}
 
@@ -14,6 +19,7 @@ async def generate_report(
     tenant_id: str = Query(...),
     flight_id: str | None = Query(default=None),
     as_of: str | None = Query(default=None, description="ISO-8601 datetime"),
+    user: User = Reader,
 ) -> dict:
     """
     Fan out the canonical observation dataset into a statute-specific report.
@@ -23,6 +29,7 @@ async def generate_report(
       fwc           — At-risk / derelict vessel early-warning
       derm          — Trap compliance, debris, illegal dumping (change detection)
     """
+    enforce_tenant(user, tenant_id)
     if report_type not in _VALID_REPORT_TYPES:
         from fastapi import HTTPException
         raise HTTPException(400, f"report_type must be one of {_VALID_REPORT_TYPES}")

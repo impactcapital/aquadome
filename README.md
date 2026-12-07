@@ -58,3 +58,13 @@ Pass `--hardware-tier=blue_uas` when flying under any federal grant or contract.
 ## Structure
 
 See `ARCHITECTURE.md` for the full pipeline diagram and legal/compliance analysis.
+
+## Operations dashboard
+
+A web UI for the whole loop (upload/drag-drop, detection, tracking, live feeds, review, training, reports) with
+admin / analyst / partner / client logins. See [DASHBOARD.md](DASHBOARD.md).
+
+```bash
+pip install -r requirements-dashboard.txt && pip install --no-deps -e .
+aquadome-dashboard serve        # http://127.0.0.1:8000
+```
